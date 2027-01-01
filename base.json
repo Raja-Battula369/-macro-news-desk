@@ -1,0 +1,225 @@
+{
+ "extra": [
+  {
+   "t": "2027-01-05T15:00Z",
+   "k": "ism",
+   "n": "ISM Manufacturing PMI",
+   "p": "December 2026"
+  },
+  {
+   "t": "2027-01-06T13:15Z",
+   "k": "adp",
+   "n": "ADP private jobs",
+   "p": "December 2026"
+  },
+  {
+   "t": "2027-01-07T13:30Z",
+   "k": "claims",
+   "n": "Weekly jobless claims",
+   "p": ""
+  },
+  {
+   "t": "2027-01-07T15:00Z",
+   "k": "isms",
+   "n": "ISM Services PMI",
+   "p": "December 2026"
+  },
+  {
+   "t": "2027-01-08T15:00Z",
+   "k": "uom",
+   "n": "Michigan consumer sentiment (early)",
+   "p": "January 2027"
+  }
+ ],
+ "recent": [
+  {
+   "d": "2026-12-23",
+   "k": "claims",
+   "n": "Weekly jobless claims",
+   "a": "181K",
+   "f": "190K"
+  },
+  {
+   "d": "2026-12-23",
+   "k": "pce",
+   "n": "Core PCE m/m",
+   "a": "0.2%",
+   "f": "0.2%"
+  },
+  {
+   "d": "2026-12-10",
+   "k": "cpi",
+   "n": "CPI m/m",
+   "a": "-0.1%",
+   "f": "0.1%"
+  },
+  {
+   "d": "2026-12-10",
+   "k": "corecpi",
+   "n": "Core CPI m/m",
+   "a": "0.2%",
+   "f": "0.2%"
+  }
+ ],
+ "gold": [
+  "China's central bank bought gold for a 25th month in November, about 20 tonnes. That makes 149 tonnes for 2026 and 2,455 tonnes in total.",
+  "Poland's central bank has reached its 700-tonne goal and says it may buy more."
+ ],
+ "rates": [
+  [
+   "Federal Reserve",
+   "US",
+   "4.00-4.25%",
+   25,
+   "Dec 9, 2026",
+   "Jan 27"
+  ],
+  [
+   "European Central Bank",
+   "Euro area",
+   "2.75%",
+   25,
+   "Dec 17, 2026",
+   "Feb 4"
+  ],
+  [
+   "Bank of England",
+   "UK",
+   "4.00%",
+   25,
+   "Nov 5, 2026",
+   "Feb 4"
+  ],
+  [
+   "Bank of Japan",
+   "Japan",
+   "1.50%",
+   25,
+   "Dec 18, 2026",
+   "Jan 22"
+  ],
+  [
+   "Bank of Canada",
+   "Canada",
+   "2.75%",
+   25,
+   "Dec 9, 2026",
+   "Jan 27"
+  ],
+  [
+   "Reserve Bank of Australia",
+   "Australia",
+   "4.85%",
+   25,
+   "Nov 2026",
+   "Feb 9"
+  ],
+  [
+   "Reserve Bank of New Zealand",
+   "New Zealand",
+   "3.00%",
+   25,
+   "Dec 9, 2026",
+   ""
+  ],
+  [
+   "Swiss National Bank",
+   "Switzerland",
+   "0.00%",
+   -25,
+   "Jun 2025",
+   "Mar 18"
+  ],
+  [
+   "People's Bank of China",
+   "China",
+   "3.00%",
+   -10,
+   "May 2025",
+   "Jan 20"
+  ]
+ ],
+ "targets": [
+  [
+   "Deutsche Bank",
+   9000
+  ],
+  [
+   "Goldman Sachs",
+   8700
+  ],
+  [
+   "Morgan Stanley",
+   8700
+  ],
+  [
+   "Bank of America",
+   7800
+  ],
+  [
+   "JPMorgan",
+   7700
+  ],
+  [
+   "UBS Wealth",
+   7700
+  ]
+ ],
+ "fc": {
+  "2027-01-05 ism": [
+   "55.1",
+   "55.4"
+  ],
+  "2027-01-05 jolts": [
+   "7.75M",
+   "7.74M"
+  ],
+  "2027-01-06 adp": [
+   "45K",
+   "76K"
+  ],
+  "2027-01-07 claims": [
+   "193K",
+   "181K"
+  ],
+  "2027-01-07 isms": [
+   "55.3",
+   "55.8"
+  ],
+  "2027-01-08 nfp": [
+   "70K",
+   "-6K"
+  ],
+  "2027-01-08 uom": [
+   "55.8",
+   "55.7"
+  ],
+  "2027-01-04 constr": [
+   "0.5%",
+   "1.7%"
+  ],
+  "2027-01-13 cpi": [
+   "",
+   "-0.1%"
+  ],
+  "2027-01-28 pce": [
+   "",
+   "0.2%"
+  ]
+ },
+ "src": [
+  [
+   "Policy rates, Liquidity Dashboard",
+   "https://liquiditydashboard.net/central-bank-rates"
+  ],
+  [
+   "Gold, Kitco",
+   "https://www.kitco.com/news/article/2026-12-07/china-extends-gold-buying-streak-25-months-central-bank-demand-remains"
+  ],
+  [
+   "Bank targets, Yahoo Finance",
+   "https://finance.yahoo.com/markets/article/wall-street-sees-sp-500-rising-in-2027--but-split-on-how-high-it-can-go-154527870.html"
+  ]
+ ],
+ "checked": "January 1, 2027"
+}
