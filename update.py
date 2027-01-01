@@ -47,7 +47,8 @@ def res():
     for e in (data.get('ff') or {}).get('ev',[]):
         if e['f']: h[pd.Timestamp(e['t']).tz_convert(NY).strftime('%Y-%m-%d')+'|'+e['n']]=[e['t'],e['f']]
     h=dict(sorted(h.items())[-60:]); data['ffh']=h; done={(x['d'],x['k']):x for x in prev.get('res') or []}
-    MP={'CPI m/m':('cpi','CPIAUCSL','pc'),'Core CPI m/m':('corecpi','CPILFESL','pc'),'Core PCE Price Index m/m':('pce','PCEPILFE','pc'),'Retail Sales m/m':('rs','RSAFS','pc'),'Average Hourly Earnings m/m':('ahe','CES0500000003','pc'),'Non-Farm Employment Change':('nfp','PAYEMS','df'),'Unemployment Rate':('ur','UNRATE','lv'),'Unemployment Claims':('claims','ICSA','wk')}
+    MP={'CPI m/m':('cpi','CPIAUCSL','pc'),'Core CPI m/m':('corecpi','CPILFESL','pc'),'Core PCE Price Index m/m':('pce','PCEPILFE','pc'),'Retail Sales m/m':('rs','RSAFS','pc'),'Average Hourly Earnings m/m':('ahe','CES0500000003','pc'),'Non-Farm Employment Change':('nfp','PAYEMS','df'),'Unemployment Rate':('ur','UNRATE','lv'),'Unemployment Claims':('claims','ICSA','wk'),
+        'CPI y/y':('cpiy','CPIAUCNS','yy'),'Core PPI m/m':('ppi','PPIFES','pc'),'JOLTS Job Openings':('jolts','JTSJOL','m2'),'ADP Non-Farm Employment Change':('adp','ADPMNUSNERSA','dk'),'Core Durable Goods Orders m/m':('dur','ADXTNO','pc'),'Industrial Production m/m':('ip','INDPRO','pc'),'New Home Sales':('nhs','HSN1F','k0'),'Building Permits':('bp','PERMIT','m2'),'Advance GDP q/q':('gdp','A191RL1Q225SBEA','lv')}
     for (d,k),x in done.items():
         if not x.get('t') and d+'|'+x['n'] in h: x['t']=h[d+'|'+x['n']][0]
     mem={}
@@ -62,10 +63,12 @@ def res():
         x=mem[s]; D0=pd.Timestamp(d)
         if x is None: continue
         if how=='wk': p=D0-pd.Timedelta(days=4); p-=pd.Timedelta(days=(p.weekday()-5)%7); q=None
-        else: p=D0.replace(day=1)-pd.DateOffset(months=1); q=(p-pd.DateOffset(months=1)).strftime('%Y-%m-%d')
+        else:
+            back=2 if k=='jolts' else (D0.month-1)%3+3 if k=='gdp' else 1      # months between the release and the period it covers
+            p=D0.replace(day=1)-pd.DateOffset(months=back); q=(p-pd.DateOffset(months=12 if how=='yy' else 1)).strftime('%Y-%m-%d')
         p=p.strftime('%Y-%m-%d')
-        if p not in x.index or (how in('pc','df') and q not in x.index): continue   # not published on FRED yet
-        a={'pc':lambda:f'{(x[p]/x[q]-1)*100:.1f}%','df':lambda:f'{x[p]-x[q]:.0f}K','lv':lambda:f'{x[p]:.1f}%','wk':lambda:f'{x[p]/1000:.0f}K'}[how]()
+        if p not in x.index or (how in('pc','df','dk','yy') and q not in x.index): continue   # not published on FRED yet
+        a={'pc':lambda:f'{(x[p]/x[q]-1)*100:.1f}%','df':lambda:f'{x[p]-x[q]:.0f}K','lv':lambda:f'{x[p]:.1f}%','wk':lambda:f'{x[p]/1000:.0f}K','yy':lambda:f'{(x[p]/x[q]-1)*100:.1f}%','m2':lambda:f'{x[p]/1000:.2f}M','dk':lambda:f'{(x[p]-x[q])/1000:.0f}K','k0':lambda:f'{x[p]:.0f}K'}[how]()
         done[(d,k)]=dict(d=d,k=k,n=n,a=a.replace('-0.0%','0.0%'),f=f,t=t)
     return sorted(done.values(),key=lambda z:z['d'])[-30:]
 def rates():
