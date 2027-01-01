@@ -48,6 +48,8 @@ def res():
         if e['f']: h[pd.Timestamp(e['t']).tz_convert(NY).strftime('%Y-%m-%d')+'|'+e['n']]=[e['t'],e['f']]
     h=dict(sorted(h.items())[-60:]); data['ffh']=h; done={(x['d'],x['k']):x for x in prev.get('res') or []}
     MP={'CPI m/m':('cpi','CPIAUCSL','pc'),'Core CPI m/m':('corecpi','CPILFESL','pc'),'Core PCE Price Index m/m':('pce','PCEPILFE','pc'),'Retail Sales m/m':('rs','RSAFS','pc'),'Average Hourly Earnings m/m':('ahe','CES0500000003','pc'),'Non-Farm Employment Change':('nfp','PAYEMS','df'),'Unemployment Rate':('ur','UNRATE','lv'),'Unemployment Claims':('claims','ICSA','wk')}
+    for (d,k),x in done.items():
+        if not x.get('t') and d+'|'+x['n'] in h: x['t']=h[d+'|'+x['n']][0]
     mem={}
     for key,(t,f) in h.items():
         d,n=key.split('|',1)
@@ -64,7 +66,7 @@ def res():
         p=p.strftime('%Y-%m-%d')
         if p not in x.index or (how in('pc','df') and q not in x.index): continue   # not published on FRED yet
         a={'pc':lambda:f'{(x[p]/x[q]-1)*100:.1f}%','df':lambda:f'{x[p]-x[q]:.0f}K','lv':lambda:f'{x[p]:.1f}%','wk':lambda:f'{x[p]/1000:.0f}K'}[how]()
-        done[(d,k)]=dict(d=d,k=k,n=n,a=a.replace('-0.0%','0.0%'),f=f)
+        done[(d,k)]=dict(d=d,k=k,n=n,a=a.replace('-0.0%','0.0%'),f=f,t=t)
     return sorted(done.values(),key=lambda z:z['d'])[-30:]
 def rates():
     o={}
@@ -160,10 +162,59 @@ def eco():
         else:
             k=v.tail({'WALCL':156}.get(s,60)); o[s]=dict(d=d.d.iloc[-1],v=round(float(v.iloc[-1]),3),sp=[round(float(z),3) for z in k])
     return o
+def risk():
+    """Market backdrop. Each item keeps its last good copy when FRED does not answer."""
+    from concurrent.futures import ThreadPoolExecutor as T
+    import io
+    ids=('DFII10','BAMLH0A0HYM2','NFCI','T10Y2Y','T5YIE','GDPNOW','WTREGEN','RRPONTSYD','WALCL'); old=dict(prev.get('risk') or {}); g={}
+    for i,b in zip(ids,T(3).map(fred,ids)):
+        if not b: continue
+        x=pd.read_csv(io.BytesIO(b),na_values='.').dropna(); x.columns=['d','v']; g[i]=x.assign(d=pd.to_datetime(x.d)).set_index('d').v.astype(float)
+    def add(k,x,back,n,r=2):
+        x=x.dropna(); then=x[:x.index[-1]-pd.Timedelta(days=back)]; old[k]=dict(d=str(x.index[-1].date()),v=round(x.iloc[-1],r),chg=round(x.iloc[-1]-then.iloc[-1],r),sp=[round(z,r) for z in x.tail(n)])
+    for i,b,n in(('DFII10',28,90),('BAMLH0A0HYM2',28,90),('NFCI',28,52),('T10Y2Y',28,90),('T5YIE',28,90),('GDPNOW',80,12)):
+        if i in g: add(i,g[i],b,n)
+    if all(i in g for i in('WALCL','WTREGEN','RRPONTSYD')):
+        w=g['WALCL']; f=lambda s:s.reindex(s.index.union(w.index)).ffill().reindex(w.index); add('LIQ',(w/1e6-f(g['WTREGEN'])/1e6-f(g['RRPONTSYD'])/1e3).tail(160),91,104,3)
+    miss=[i for i in ids if i not in g]
+    if miss: warn.append('FRED did not answer for '+', '.join(miss))
+    if not old: raise ValueError('nothing')
+    return old
+def study(n,m='NQ'):
+    global ST
+    if 'ST' not in globals(): ST=json.loads((HERE/'study.json').read_text())
+    return ST[n][m]['test'].get('5')
+def score():
+    """Live check: what the page predicted for each result, and what NQ then did. One line per release time."""
+    done={x['t']:x for x in prev.get('score') or []}; old=json.loads((HERE/'base.json').read_text()).get('recent',[]) if (HERE/'base.json').exists() else []
+    G={}
+    for x in old+(data.get('res') or []):
+        if x.get('t') and x.get('f') and 'e5' not in done.get(x['t'],{}): G.setdefault(x['t'],{}).setdefault(x['k'],x)
+    G={t:g for t,g in G.items() if pd.Timestamp(t)<pd.Timestamp(now)-pd.Timedelta(minutes=75)}
+    if not G: return sorted(done.values(),key=lambda z:z['t'])
+    def bars(s):
+        r=json.loads(get(f'https://query1.finance.yahoo.com/v8/finance/chart/{s}=F?range=1mo&interval=5m'))['chart']['result'][0]
+        return {a:b for a,b in zip(r['timestamp'],r['indicators']['quote'][0]['close']) if b is not None}
+    px,ex=bars('NQ'),bars('ES')
+    num=lambda s:float(re.search(r'-?[\d.]+',str(s).replace(',',''))[0])
+    for t,g in G.items():
+        T=int(pd.Timestamp(t).timestamp()); b,m5,m60=px.get(T-300),px.get(T),px.get(T+3300); c,e5,e60=ex.get(T-300),ex.get(T),ex.get(T+3300)
+        if None in(b,m5,m60,c,e5,e60): continue        # market closed, or older than the one month Yahoo keeps
+        z={k:int(np.sign(round(num(x['a'])-num(x['f']),6))) for k,x in g.items()}
+        if z.get('cpi') and z.get('cpi')==z.get('corecpi'): k,rule='cpi','CPI and core CPI agree'
+        else: k,rule=next(((k,r) for k,r in(('corecpi','Core CPI m/m'),('cpi','CPI m/m'),('ahe','Average Hourly Earnings m/m'),('pce','Core PCE Price Index m/m')) if z.get(k)),(None,None))
+        if k is None: k=next((q for q in('cpi','nfp','pce','rs','claims') if q in g),next(iter(g)))
+        x=g[k]; p=study(rule)['dir']*z[k] if rule else 0; mv=m5-b; q=study(rule,'ES')['dir']*z[k] if rule else 0; ev=e5-c
+        done[t]=dict(t=t,n=x['n'] if rule!='CPI and core CPI agree' else 'CPI and core CPI',a=x['a'],f=x['f'],p=p,m5=round(mv,1),m60=round(m60-b,1),hit=(None if not p or not mv else bool(np.sign(mv)==p)),ep=q,e5=round(ev,2),e60=round(e60-c,2),ehit=(None if not q or not ev else bool(np.sign(ev)==q)))
+    return sorted(done.values(),key=lambda z:z['t'])[-80:]
+def cbr():
+    """Other central banks, from a copy of the BIS table. Used only when it is newer than base.json."""
+    d=pd.read_csv(file('globalfinancialinfo/global-policy-rate-map/resolve/main/global_policy_rate_map.csv','cbr.csv')).set_index('iso3')
+    return {n:[float(d.policy_rate[i]),str(d.last_move_date[i]),float(d.last_move_bps[i]),str(d.data_as_of[i])] for n,i in(('Bank of England','GBR'),('Bank of Japan','JPN'),('Bank of Canada','CAN'),('Reserve Bank of Australia','AUS'),('Reserve Bank of New Zealand','NZL'),('Swiss National Bank','CHE'),("People's Bank of China",'CHN')) if i in d.index and pd.notna(d.policy_rate[i]) and pd.notna(d.last_move_date[i])}
 def upcoming():
     d=cal(); d['t']=pd.to_datetime(d.scheduled_at,utc=True); d=d[(d.t>pd.Timestamp(now)-pd.Timedelta(days=5))&(d.t<pd.Timestamp(now)+pd.Timedelta(days=45))].sort_values('t')
     return [dict(t=r.t.strftime('%Y-%m-%dT%H:%MZ'),n=r.event_name,src=r.source,p=r.period_label if isinstance(r.period_label,str) else '') for r in d.itertuples()]
-for n,f in(('markets',markets),('fed',fed),('cot',cot),('f13',f13),('eco',eco),('cal',upcoming),('ff',ff),('press',press),('news',news),('res',res),('rates',rates)): part(n,f)
+for n,f in(('markets',markets),('fed',fed),('cot',cot),('f13',f13),('eco',eco),('cal',upcoming),('ff',ff),('press',press),('news',news),('res',res),('rates',rates),('risk',risk),('score',score),('cbr',cbr)): part(n,f)
 data['warn']=warn; j=json.dumps(data,separators=(',',':'),default=lambda v:v.item())
 (OUT/'data.json').write_text(j); (HERE/'last_data.json').write_text(j)
 if os.environ.get('STANDALONE'): (OUT/'data.js').write_text('window.SITE='+json.dumps(dict(D=json.loads(j),A=json.loads((HERE/'base.json').read_text()),S=json.loads((HERE/'study.json').read_text())),separators=(',',':')).replace('<','\\u003c')+';'); print(len(j),'bytes; warnings:',warn)
